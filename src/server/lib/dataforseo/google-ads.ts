@@ -1,8 +1,12 @@
-import { dataforseoPost } from "@/server/lib/dataforseo/core";
+import { dataforseoGet, dataforseoPost } from "@/server/lib/dataforseo/core";
+import { AppError } from "@/server/lib/errors";
+export { isAdsKeyword } from "@/shared/google-ads-keywords";
 import type { LabsMonthlySearch } from "@/server/lib/dataforseo/labs";
 import {
   assertOk,
   buildTaskBilling,
+  isTaskInProgress,
+  DataforseoChargedTaskError,
   type DataforseoApiResponse,
   type DataforseoTaskLike,
 } from "@/server/lib/dataforseo/envelope";
@@ -25,6 +29,44 @@ export type AdsKeywordIdeaItem = AdsKeywordItem;
 
 type KeywordsDataTask<T> = DataforseoTaskLike & { result?: T[] };
 
+export async function postAdsSearchVolume(input: {
+  keywords: string[];
+  locationCode: number;
+  languageCode: string;
+}): Promise<DataforseoApiResponse<{ taskId: string; costUsd: number }>> {
+  const response = await dataforseoPost<KeywordsDataTask<AdsKeywordItem>>(
+    "/v3/keywords_data/google_ads/search_volume/task_post",
+    [
+      {
+        keywords: input.keywords,
+        location_code: input.locationCode,
+        language_code: input.languageCode,
+      },
+    ],
+  );
+  const task = assertOk(response, { okTaskStatusCode: 20100 });
+  const billing = buildTaskBilling(task);
+  if (typeof task.id !== "string" || !task.id)
+    throw new DataforseoChargedTaskError("Missing DataForSEO task ID", billing);
+  return { data: { taskId: task.id, costUsd: billing.costUsd }, billing };
+}
+
+export async function getAdsSearchVolumeTask(
+  taskId: string,
+): Promise<AdsKeywordItem[] | null> {
+  const response = await dataforseoGet<KeywordsDataTask<AdsKeywordItem>>(
+    `/v3/keywords_data/google_ads/search_volume/task_get/${encodeURIComponent(taskId)}`,
+  );
+  const task = response?.tasks?.[0];
+  if (response?.status_code !== 20000 || !task)
+    throw new AppError(
+      "UPSTREAM_UNAVAILABLE",
+      "Could not retrieve search volume task.",
+    );
+  if (isTaskInProgress(task)) return null;
+  return taskItems(assertOk(response));
+}
+
 function taskItems<T>(task: KeywordsDataTask<T>): T[] {
   // keywords_data tasks return keyword items directly in `result` (no nested
   // `items` wrapper like Labs).
@@ -34,17 +76,6 @@ function taskItems<T>(task: KeywordsDataTask<T>): T[] {
 // Google Ads fails the whole search_volume task when one keyword has one of
 // these symbols or an emoji, is longer than 80 characters, or has more than
 // 10 words.
-const ADS_INVALID_KEYWORD_CHARS =
-  /[!@%,*(){}<>|^~;=?`]|\p{Extended_Pictographic}/u;
-
-/** Whether Google Ads search_volume accepts this keyword text. */
-export function isAdsKeyword(keyword: string): boolean {
-  return (
-    keyword.length <= 80 &&
-    keyword.split(/\s+/).length <= 10 &&
-    !ADS_INVALID_KEYWORD_CHARS.test(keyword)
-  );
-}
 
 export async function fetchAdsSearchVolume(input: {
   keywords: string[];

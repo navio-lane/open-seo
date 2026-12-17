@@ -1,4 +1,5 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { BulkSearchVolume } from "./BulkSearchVolume";
 import { ErrorState } from "@/client/components/ErrorState";
 import { FormDialog } from "@/client/components/FormDialog";
 import { BackButton, PageHeader } from "@/client/components/PageHeader";
@@ -43,6 +44,7 @@ function isKeywordSearchTab(tab: SearchTab): tab is KeywordSearchTab {
 }
 
 export function KeywordResearchPage(input: Props) {
+  const [researchMode, setResearchMode] = useState<"seed" | "volume">("seed");
   const setSearchParams = useKeywordSearchParams();
   const projectId = input.projectId;
   const { locationCode, displayedLocationCode, setPreferredLocationCode } =
@@ -213,21 +215,41 @@ export function KeywordResearchPage(input: Props) {
           }
         />
 
-        <KeywordResearchSearchBar controller={controller} />
-        {controller.hasSearched ? (
-          <SearchTabStrip
-            projectId={projectId}
-            tabs={searchTabs.tabs}
-            activeTabId={searchTabs.activeTabId}
-            onSelect={searchTabs.selectTab}
-            onClose={searchTabs.closeTab}
-            onViewed={searchTabs.markTabViewed}
-          />
-        ) : null}
-        <KeywordResearchContent
-          controller={controller}
-          projectId={input.projectId}
-        />
+        <div className="flex gap-2" aria-label="Research mode">
+          <Button
+            variant={researchMode === "seed" ? "default" : "outline"}
+            onClick={() => setResearchMode("seed")}
+          >
+            Keyword ideas
+          </Button>
+          <Button
+            variant={researchMode === "volume" ? "default" : "outline"}
+            onClick={() => setResearchMode("volume")}
+          >
+            Bulk search volume
+          </Button>
+        </div>
+        {researchMode === "volume" ? (
+          <BulkSearchVolume projectId={projectId} />
+        ) : (
+          <>
+            <KeywordResearchSearchBar controller={controller} />
+            {controller.hasSearched ? (
+              <SearchTabStrip
+                projectId={projectId}
+                tabs={searchTabs.tabs}
+                activeTabId={searchTabs.activeTabId}
+                onSelect={searchTabs.selectTab}
+                onClose={searchTabs.closeTab}
+                onViewed={searchTabs.markTabViewed}
+              />
+            ) : null}
+            <KeywordResearchContent
+              controller={controller}
+              projectId={input.projectId}
+            />
+          </>
+        )}
         <KeywordSaveDialog controller={controller} />
       </div>
     </div>

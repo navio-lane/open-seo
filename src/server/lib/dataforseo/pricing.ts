@@ -26,6 +26,7 @@ import {
 import {
   fetchAdsKeywordIdeas,
   fetchAdsSearchVolume,
+  postAdsSearchVolume,
 } from "@/server/lib/dataforseo/google-ads";
 import {
   clampSerpDepth,
@@ -245,6 +246,7 @@ export const dataforseoPricing = {
       fetchAdsSearchVolume,
       () => GOOGLE_ADS_LIVE_TASK_USD,
     ),
+    adsSearchVolumeTaskPost: priced(postAdsSearchVolume, () => 0.06),
   },
   domain: {
     rankOverview: priced(fetchDomainRankOverview, () => labsUsd(1)),

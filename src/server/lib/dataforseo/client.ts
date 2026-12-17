@@ -43,6 +43,7 @@ import {
 import {
   fetchAdsKeywordIdeas,
   fetchAdsSearchVolume,
+  postAdsSearchVolume,
 } from "@/server/lib/dataforseo/google-ads";
 import {
   fetchLiveSerp,
@@ -190,6 +191,11 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         customer,
         fetchAdsSearchVolume,
         dataforseoPricing.keywords.adsSearchVolume,
+      ),
+      adsSearchVolumeTaskPost: meter(
+        customer,
+        postAdsSearchVolume,
+        dataforseoPricing.keywords.adsSearchVolumeTaskPost,
       ),
     },
     domain: {

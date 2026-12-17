@@ -25,6 +25,26 @@ const savedKeywordPageSizeSchema = z.union([
   z.literal(250),
 ]);
 
+export const bulkSearchVolumeSchema = z.object({
+  projectId: z.string().min(1),
+  keywords: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(80)
+        .refine(
+          (s) => s.split(/\s+/).length <= 10,
+          "Keywords can have at most 10 words",
+        ),
+    )
+    .min(1)
+    .max(1000),
+  locationCode: z.number().int().positive().optional(),
+  languageCode: z.string().min(2).max(8).optional(),
+});
+
 export const researchKeywordsSchema = z.object({
   projectId: z.string().min(1),
   keywords: z.array(z.string().min(1)).min(1).max(200),

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+  bulkSearchVolumeSchema,
   deleteSavedKeywordTagSchema,
   researchKeywordsSchema,
   saveKeywordsSchema,
@@ -11,9 +12,41 @@ import {
   updateSavedKeywordTagSchema,
   updateSavedKeywordTagsSchema,
 } from "@/types/schemas/keywords";
+import {
+  getBulkSearchVolume,
+  queueBulkSearchVolume,
+  listBulkSearchVolume,
+} from "@/server/features/keywords/services/research/bulk-search-volume";
 import { KeywordResearchService } from "@/server/features/keywords/services/KeywordResearchService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import { resolveMarket } from "@/shared/keyword-locations";
+
+export const bulkSearchVolume = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(bulkSearchVolumeSchema)
+  .handler(async ({ data, context }) =>
+    getBulkSearchVolume(
+      { ...data, ...resolveMarket(data, context.project) },
+      context,
+    ),
+  );
+
+export const queueSearchVolume = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(bulkSearchVolumeSchema)
+  .handler(async ({ data, context }) =>
+    queueBulkSearchVolume(
+      { ...data, ...resolveMarket(data, context.project) },
+      context,
+    ),
+  );
+
+export const listSearchVolumeJobs = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator((data: { projectId: string }) => data)
+  .handler(async ({ context }) =>
+    listBulkSearchVolume(context.projectId, context),
+  );
 
 function shouldUseKeywordE2eFixtures() {
   return import.meta.env.VITE_E2E_KEYWORD_FIXTURES === "1";

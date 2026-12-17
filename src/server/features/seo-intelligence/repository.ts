@@ -440,6 +440,7 @@ async function updateJob(
     actualUsd?: number;
     error?: string;
     providerTaskIds?: string;
+    requestData?: string;
   },
 ) {
   await db
