@@ -22,6 +22,8 @@ export interface AdsKeywordItem {
   competition?: string | null;
   /** 0-100 competition scale; the app stores a 0-1 ratio. */
   competition_index?: number | null;
+  low_top_of_page_bid?: number | null;
+  high_top_of_page_bid?: number | null;
   monthly_searches?: LabsMonthlySearch[] | null;
   [key: string]: unknown;
 }

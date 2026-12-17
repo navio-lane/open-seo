@@ -138,6 +138,16 @@ function mapVolumeRows(
       cpc: item?.cpc ?? null,
       competition:
         item?.competition_index == null ? null : item.competition_index / 100,
+      competitionCategory: item?.competition ?? null,
+      competitionIndex: item?.competition_index ?? null,
+      lowTopOfPageBid: item?.low_top_of_page_bid ?? null,
+      highTopOfPageBid: item?.high_top_of_page_bid ?? null,
+      monthlySearches:
+        item?.monthly_searches?.map((month) => ({
+          year: month.year ?? null,
+          month: month.month ?? null,
+          search_volume: month.search_volume ?? null,
+        })) ?? null,
     };
   });
 }

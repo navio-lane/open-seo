@@ -26,9 +26,56 @@ import { isAdsKeyword } from "@/shared/google-ads-keywords";
 
 const UNITED_KINGDOM_LOCATION_CODE = 2826;
 
+type VolumeRow = Awaited<ReturnType<typeof bulkSearchVolume>>[number];
+
+function exportVolumeRows(
+  rows: VolumeRow[],
+  locationCode: number,
+  languageCode: string,
+) {
+  return exportRows({
+    format: "csv",
+    feature: "bulk_search_volume",
+    filename: "search-volumes",
+    headers: [
+      "Keyword",
+      "Search volume",
+      "CPC (USD)",
+      "Competition (0–1)",
+      "Competition category",
+      "Competition index (0–100)",
+      "Low top-of-page bid (USD)",
+      "High top-of-page bid (USD)",
+      "Monthly searches",
+      "Location code",
+      "Language",
+    ],
+    rows: rows.map((row) => [
+      row.keyword,
+      row.searchVolume ?? "",
+      row.cpc ?? "",
+      row.competition ?? "",
+      row.competitionCategory ?? "",
+      row.competitionIndex ?? "",
+      row.lowTopOfPageBid ?? "",
+      row.highTopOfPageBid ?? "",
+      row.monthlySearches
+        ?.map(
+          (month) =>
+            `${month.year ?? ""}-${String(month.month ?? "").padStart(2, "0")}: ${month.search_volume ?? ""}`,
+        )
+        .join("; ") ?? "",
+      locationCode,
+      languageCode,
+    ]),
+  });
+}
+
 export function BulkSearchVolume({ projectId }: { projectId: string }) {
   const [text, setText] = useState("");
-  const [locationCode, setLocationCode] = useState(UNITED_KINGDOM_LOCATION_CODE);
+  const [locationCode, setLocationCode] = useState(
+    UNITED_KINGDOM_LOCATION_CODE,
+  );
   const [languageCode, setLanguageCode] = useState(
     getLanguageCode(UNITED_KINGDOM_LOCATION_CODE),
   );
@@ -217,27 +264,11 @@ export function BulkSearchVolume({ projectId }: { projectId: string }) {
                   <Button
                     variant="outline"
                     onClick={() =>
-                      void exportRows({
-                        format: "csv",
-                        feature: "bulk_search_volume",
-                        filename: "search-volumes",
-                        headers: [
-                          "Keyword",
-                          "Search volume",
-                          "CPC",
-                          "Competition",
-                          "Location code",
-                          "Language",
-                        ],
-                        rows: job.rows!.map((row) => [
-                          row.keyword,
-                          row.searchVolume ?? "",
-                          row.cpc ?? "",
-                          row.competition ?? "",
-                          job.locationCode,
-                          job.languageCode,
-                        ]),
-                      })
+                      void exportVolumeRows(
+                        job.rows!,
+                        job.locationCode,
+                        job.languageCode,
+                      )
                     }
                   >
                     Export CSV
@@ -262,27 +293,11 @@ export function BulkSearchVolume({ projectId }: { projectId: string }) {
             <Button
               variant="outline"
               onClick={() =>
-                void exportRows({
-                  format: "csv",
-                  feature: "bulk_search_volume",
-                  filename: "search-volumes",
-                  headers: [
-                    "Keyword",
-                    "Search volume",
-                    "CPC",
-                    "Competition",
-                    "Location code",
-                    "Language",
-                  ],
-                  rows: result.rows.map((row) => [
-                    row.keyword,
-                    row.searchVolume ?? "",
-                    row.cpc ?? "",
-                    row.competition ?? "",
-                    result.locationCode,
-                    result.languageCode,
-                  ]),
-                })
+                void exportVolumeRows(
+                  result.rows,
+                  result.locationCode,
+                  result.languageCode,
+                )
               }
             >
               Export CSV
@@ -295,6 +310,11 @@ export function BulkSearchVolume({ projectId }: { projectId: string }) {
                     <th className="p-2">Volume</th>
                     <th className="p-2">CPC</th>
                     <th className="p-2">Competition</th>
+                    <th className="p-2">Competition category</th>
+                    <th className="p-2">Index (0–100)</th>
+                    <th className="p-2">Low bid (USD)</th>
+                    <th className="p-2">High bid (USD)</th>
+                    <th className="p-2">Monthly searches</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -307,6 +327,20 @@ export function BulkSearchVolume({ projectId }: { projectId: string }) {
                       <td className="p-2">{row.cpc?.toFixed(2) ?? "—"}</td>
                       <td className="p-2">
                         {row.competition?.toFixed(2) ?? "—"}
+                      </td>
+                      <td className="p-2">{row.competitionCategory ?? "—"}</td>
+                      <td className="p-2">{row.competitionIndex ?? "—"}</td>
+                      <td className="p-2">{row.lowTopOfPageBid ?? "—"}</td>
+                      <td className="p-2">{row.highTopOfPageBid ?? "—"}</td>
+                      <td className="p-2">
+                        {row.monthlySearches?.length
+                          ? row.monthlySearches
+                              .map(
+                                (month) =>
+                                  `${month.year ?? ""}-${String(month.month ?? "").padStart(2, "0")}: ${month.search_volume ?? "—"}`,
+                              )
+                              .join(", ")
+                          : "—"}
                       </td>
                     </tr>
                   ))}
