@@ -111,6 +111,7 @@ export async function listBulkSearchVolume(
     };
     results.push({
       id: job.id,
+      mode: job.mode,
       status: job.status,
       locationCode: data.locationCode,
       languageCode: data.languageCode,
@@ -153,7 +154,12 @@ function mapVolumeRows(
 }
 
 export async function getBulkSearchVolume(
-  input: { keywords: string[]; locationCode: number; languageCode: string },
+  input: {
+    projectId: string;
+    keywords: string[];
+    locationCode: number;
+    languageCode: string;
+  },
   customer: BillingCustomerContext,
 ) {
   const keywords = [
@@ -165,12 +171,42 @@ export async function getBulkSearchVolume(
   ) {
     throw new AppError("VALIDATION_ERROR");
   }
-  const client = createDataforseoClient(customer);
-  const items = await client.keywords.adsSearchVolume({
+  const id = crypto.randomUUID();
+  const requestData = {
     keywords,
     locationCode: input.locationCode,
     languageCode: input.languageCode,
-    creditFeature: "keyword_research",
+  };
+  await jobs.createApiJob({
+    id,
+    projectId: input.projectId,
+    userId: customer.userId,
+    endpoint: "Google Ads search volume",
+    mode: "live",
+    requestCount: 1,
+    estimateUsd: 0.09,
+    requestData: JSON.stringify(requestData),
   });
-  return mapVolumeRows(keywords, items);
+  if (!(await jobs.markJobRunning(id, input.projectId, customer.userId)))
+    throw new AppError("CONFLICT");
+  try {
+    const items = await createDataforseoClient(
+      customer,
+    ).keywords.adsSearchVolume({
+      ...requestData,
+      creditFeature: "keyword_research",
+    });
+    const rows = mapVolumeRows(keywords, items);
+    await jobs.updateJob(id, {
+      status: "complete",
+      requestData: JSON.stringify({ ...requestData, rows }),
+    });
+    return rows;
+  } catch (error) {
+    await jobs.updateJob(id, {
+      status: "error",
+      error: error instanceof Error ? error.message : "Live request failed",
+    });
+    throw error;
+  }
 }

@@ -3,7 +3,11 @@ import { getBulkSearchVolume } from "./bulk-search-volume";
 
 const mocks = vi.hoisted(() => ({ adsSearchVolume: vi.fn() }));
 vi.mock("@/server/features/seo-intelligence/repository", () => ({
-  SeoIntelligenceRepository: {},
+  SeoIntelligenceRepository: {
+    createApiJob: async () => {},
+    markJobRunning: async () => true,
+    updateJob: async () => {},
+  },
 }));
 vi.mock("@/server/lib/dataforseo", () => ({
   createDataforseoClient: () => ({
@@ -23,7 +27,12 @@ it("retains bid, competition and monthly metrics from the existing response", as
     },
   ]);
   const rows = await getBulkSearchVolume(
-    { keywords: ["blender"], locationCode: 2826, languageCode: "en" },
+    {
+      projectId: "project",
+      keywords: ["blender"],
+      locationCode: 2826,
+      languageCode: "en",
+    },
     { organizationId: "org", userId: "user", userEmail: "user@example.com" },
   );
   expect(rows[0]).toMatchObject({

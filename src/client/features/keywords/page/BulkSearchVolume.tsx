@@ -91,7 +91,6 @@ export function BulkSearchVolume({ projectId }: { projectId: string }) {
     retry: false,
   });
   const [result, setResult] = useState<{
-    keywords: string[];
     locationCode: number;
     languageCode: string;
     rows: Awaited<ReturnType<typeof bulkSearchVolume>>;
@@ -113,7 +112,11 @@ export function BulkSearchVolume({ projectId }: { projectId: string }) {
       locationCode: number;
       languageCode: string;
     }) => bulkSearchVolume({ data: { projectId, ...input } }),
-    onSuccess: (rows, input) => setResult({ ...input, rows }),
+    onSuccess: (rows, input) => {
+      setResult({ ...input, rows });
+      setShowJobs(true);
+      void jobs.refetch();
+    },
     onError: (error) =>
       toast.error(
         getStandardErrorMessage(error, "Search volume lookup failed."),
@@ -238,12 +241,12 @@ export function BulkSearchVolume({ projectId }: { projectId: string }) {
         </FormDialog>
       )}
       <Button variant="outline" onClick={() => setShowJobs((value) => !value)}>
-        {showJobs ? "Hide queued requests" : "Show queued requests"}
+        {showJobs ? "Hide saved requests" : "Show saved requests"}
       </Button>
       {showJobs && (
         <Card>
           <CardHeader>
-            <CardTitle>Queued search volume requests</CardTitle>
+            <CardTitle>Saved search volume requests</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {jobs.isError && (
@@ -258,8 +261,22 @@ export function BulkSearchVolume({ projectId }: { projectId: string }) {
                 className="flex flex-wrap items-center gap-3 border-t border-border py-2"
               >
                 <span>
-                  {job.createdAt} · {job.status}
+                  {job.createdAt} · {job.mode} · {job.status}
                 </span>
+                {job.rows && (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      setResult({
+                        rows: job.rows!,
+                        locationCode: job.locationCode,
+                        languageCode: job.languageCode,
+                      })
+                    }
+                  >
+                    View results
+                  </Button>
+                )}
                 {job.rows && (
                   <Button
                     variant="outline"

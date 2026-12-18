@@ -26,7 +26,11 @@ export const bulkSearchVolume = createServerFn({ method: "POST" })
   .validator(bulkSearchVolumeSchema)
   .handler(async ({ data, context }) =>
     getBulkSearchVolume(
-      { ...data, ...resolveMarket(data, context.project) },
+      {
+        ...data,
+        ...resolveMarket(data, context.project),
+        projectId: context.projectId,
+      },
       context,
     ),
   );
